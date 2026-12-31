@@ -16,7 +16,7 @@
 <details open style="border-top:1px solid #493959;padding-top:16px">
 <summary style="cursor:pointer;font-weight:bold">🌷 Wedding Playlist · 13 เพลง</summary>
 <p>เพลงไทย 12 เพลง และเพลงสากล 1 เพลง ตามลำดับในภาพ</p>
-<p>ใส่ลิงก์ YouTube ที่คุณเลือกให้แต่ละเพลง ลิงก์จะเก็บไว้ในเบราว์เซอร์นี้</p>
+<p>กด YouTube เพื่อค้นหาเอง หรือเชื่อมบริการค้นหาใน ⚙ เพื่อจับคู่จากชื่อคลิปอัตโนมัติ ตรวจเวอร์ชันก่อนเข้าคิว ลิงก์จะเก็บไว้ในเบราว์เซอร์นี้</p><section><button id="autoAll">ค้นหาอัตโนมัติทั้งชุด</button><button id="copyAll">คัดลอกทุกลิงก์</button></section>
 <section><button class="hot" id="appendWedding">เพิ่มเพลงที่มีลิงก์เข้าคิว</button><em id="linked"></em></section>
 <small id="added" role="status"></small><div id="weddingList" class="scroll"></div>
 </details></article></main>
@@ -55,7 +55,7 @@ function row(s,i,result){
  d.textContent=s.title;a.textContent=(!result&&s.id===current?'● เพลงปัจจุบัน · ':!result&&index()+1===i?'ถัดไป · ':'')+s.artist
  d.append(a);r.append(String(i+1),img,d)
  r.onclick=()=>{if(result){pick=i;showHits()}else{selected=s.id;render()}}
- if(result)r.append(button('+','เพิ่มท้ายคิว',()=>add(s)),button('แทรก','เลือกตำแหน่ง',()=>add(s,true)))
+ if(result)r.append(button('คัดลอก','คัดลอกลิงก์',()=>copyURL(watchURL(s.videoId))),button('+','เพิ่มท้ายคิว',()=>add(s)),button('แทรก','เลือกตำแหน่ง',()=>add(s,true)))
  else r.append(button('▶','เล่น',()=>start(s)),button('↑','ขึ้น',()=>move(s,-1)),button('↓','ลง',()=>move(s,1)),button('×','ลบ',()=>remove(s)))
  return r
 }
@@ -151,6 +151,45 @@ const wedding=[
 ]
 let links={}
 try{links=JSON.parse(localStorage.mootyWedding||'{}')||{}}catch{}
+async function copyURL(value){
+ try{await navigator.clipboard.writeText(value);$('added').textContent='คัดลอกลิงก์แล้ว';note('คัดลอกลิงก์แล้ว')}
+ catch{prompt('คัดลอกลิงก์',value)}
+}
+const watchURL=id=>'https://youtu.be/'+id
+const canSearch=()=>service||['localhost','127.0.0.1'].includes(location.hostname)
+let busy=false
+async function autoLink(rows){
+ if(busy)return
+ if(!canSearch())return $('settings').click()
+ busy=true
+ const status=$('added')
+ let found=0,failed=false
+ try{
+ for(const [title,artist] of rows){
+  if(valid(links[title]))continue
+  status.textContent='กำลังค้นหา '+title+'…'
+  const url=new URL(service||'/search',location.href)
+  url.searchParams.set('q',title+' '+artist)
+  const response=await fetch(url,{credentials:'omit',signal:AbortSignal.timeout(10000)})
+  if(!response.ok)throw Error()
+  const norm=s=>s.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]/gu,'')
+  const match=(await response.json()).items.find(x=>{
+   const t=norm(x.snippet.title)
+   return valid(x.id.videoId)&&t.includes(norm(title))&&/karaoke|คาราโอเกะ/.test(t)&&!Object.values(links).includes(x.id.videoId)
+  })
+  if(match&&!valid(links[title])){
+   links[title]=match.id.videoId
+   found++
+   localStorage.mootyWedding=JSON.stringify(links)
+   drawWedding()
+  }
+ }
+ }catch{failed=true}
+ finally{busy=false;drawWedding()}
+ status.textContent='เพิ่มลิงก์ '+found+' เพลง · '+(failed?'ตรวจสอบบริการค้นหาและโควตา':found?'ตรวจเวอร์ชันด้วยปุ่มเปิดก่อนเข้าคิว':'ไม่มีผลตรงเพิ่มเติม')
+}
+$('autoAll').onclick=()=>autoLink(wedding)
+$('copyAll').onclick=()=>copyURL(wedding.filter(([t])=>valid(links[t])).map(([t])=>watchURL(links[t])).join('\n'))
 function drawWedding(){
  const list=$('weddingList')
  list.replaceChildren()
@@ -174,8 +213,19 @@ function drawWedding(){
    drawWedding()
   }))
   if(linked)r.append(button('+ คิว','เพิ่มท้ายคิว',()=>add({title,artist,videoId:id})))
+  const search=document.createElement('a')
+  search.href='https://www.youtube.com/results?search_query='+encodeURIComponent(title+' '+artist+' karaoke')
+  search.textContent='YouTube ↗';search.target='_blank';search.rel='noopener'
+  r.append(search)
+  if(linked){
+   const preview=search.cloneNode()
+   preview.href=watchURL(id);preview.textContent='เปิด ↗'
+   r.append(preview,button('คัดลอก','คัดลอกลิงก์',()=>copyURL(watchURL(id))))
+  }else r.append(button('หาอัตโนมัติ','ค้นหาและบันทึกลิงก์',()=>autoLink([[title,artist]])))
   list.append(r)
  })
+ $('copyAll').disabled=!total
+ $('autoAll').disabled=busy||total===wedding.length
  $('linked').textContent=total+' / 13 มีลิงก์'
  $('appendWedding').disabled=!total||!ready
 }
