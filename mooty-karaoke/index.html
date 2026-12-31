@@ -1,0 +1,175 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin"><title>MOOTY Karaoke</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0%,#251644,transparent 60%),#0e0a1b;color:#faf6ff;font:16px Arial,Tahoma,sans-serif;min-height:100vh}header,section,footer,.line,.row{display:flex;align-items:center;gap:10px}header,main,footer{width:min(1280px,94%);margin:auto}header{padding:24px 0}b{letter-spacing:1px}em{font-style:normal;color:#ff74b5}small,p{color:#bdb1d0;font-size:14px}small{display:block;margin-top:4px}button,input,a{border:1px solid #493959;background:#302342;border-radius:11px;color:inherit;padding:10px 15px;font:inherit;cursor:pointer;text-decoration:none}button:hover,a:hover,.chosen{border-color:#ff76bc;background:#48294f}button:disabled{opacity:.4;cursor:default}.hot{background:linear-gradient(110deg,#e43687,#ab3ce9);border:0;font-weight:bold}.grow,input{flex:1;min-width:0}input{background:#120e21;cursor:text}main{display:grid;grid-template-columns:1.1fr 1fr;gap:20px}article,footer,dialog{background:#1c152df5;border:1px solid #392d50;border-radius:20px;padding:22px;color:inherit;min-width:0}h2{font-size:20px;margin:0}section{flex-wrap:wrap;margin-bottom:16px}.logo,#play{display:grid;place-items:center;font-size:25px;width:50px;height:50px;border-radius:50%;padding:0}.stage{background:radial-gradient(ellipse,#542154,transparent 68%),linear-gradient(120deg,#241648,#120a20);border-radius:14px;overflow:hidden;position:relative;aspect-ratio:16/9;display:grid;place-items:center;text-align:center}.stage iframe,#mount{width:100%;height:100%;border:0;position:absolute;inset:0}.wave{display:flex;justify-content:center;gap:4px;align-items:center;height:90px}.wave i{width:5px;border-radius:8px;background:linear-gradient(#ff83cd,#b051ff);box-shadow:0 0 15px #ed4dba88}#info{margin:18px 0;overflow-wrap:anywhere}.row{padding:12px 6px;border:1px solid transparent;border-bottom-color:#392d50;cursor:pointer;border-radius:9px;flex-wrap:wrap}.row.chosen{border-color:#d255a6}.row img{width:78px;border-radius:7px}.row div{flex:1;min-width:100px;overflow-wrap:anywhere}.row button{padding:6px 10px}.scroll{max-height:48vh;overflow:auto}.empty{text-align:center;padding:66px 0}.empty strong{font-size:40px;color:#ce87ff}footer{margin:18px auto;flex-wrap:wrap}dialog{width:min(500px,94%)}dialog::backdrop{background:#07030cbf}dialog input{width:100%}#msg{color:#ffadd5;overflow-wrap:anywhere}body.tv{background:#080510;display:flex;flex-direction:column;justify-content:center;height:100vh;overflow:hidden}.tv main,.tv article{display:contents}.tv header,.tv .hideTV,.tv footer{display:none}.tv .stage{height:88vh;width:100%;border-radius:0}.tv #info{margin:auto 3%;font-size:clamp(16px,2vw,40px)}.tv small{font-size:70%}#full{display:none}.tv #full{display:block;position:fixed;bottom:1vh;right:1vw}.tv #info{width:78%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:850px){main{grid-template-columns:1fr}header,.line{flex-wrap:wrap}article{padding:15px}header small{display:none}.stage{min-height:200px}.line input{flex-basis:100%}}
+</style>
+<header><div class="hot logo">♫</div><div class="grow"><b>MOOTY <em>KARAOKE</em></b><small>Sing Your Favorite Songs</small></div><small id="status">● จอเดียว</small><button id="screen" class="hot">▣ เปิดจอนักร้อง</button><button id="settings" title="ตั้งค่า">⚙</button></header>
+<main><article>
+<section class="hideTV"><h2 class="grow">กำลังเล่น</h2><em id="state">พร้อมใช้งาน</em></section>
+<div class="stage"><div><div class="wave"></div><b>MOOTY <em>KARAOKE</em></b><small id="hint">เลือกเพลงเพื่อเริ่มร้อง</small></div><div id="mount"></div></div>
+<div id="info"></div>
+<section class="hideTV"><button id="stop" title="หยุด">■</button><button class="hot" id="play" title="เล่น / พัก">▶</button><button id="next" title="ถัดไป">▶︎▏</button><span class="grow"></span><button id="skip">ข้ามเพลง</button></section>
+<form class="line hideTV" id="search"><input id="term" required placeholder="ชื่อเพลง ศิลปิน หรือลิงก์ YouTube"><button class="hot">ค้นหา / เพิ่ม</button></form>
+<div class="hideTV"><p id="msg" role="status"></p><div id="results" class="scroll"></div></div>
+</article>
+<article class="hideTV"><section><h2 class="grow">คิวเพลง <em id="count"></em></h2><button id="save">บันทึก</button><button id="load">เปิดไฟล์</button><input type="file" hidden id="file" accept=".json"><button id="clear">ล้างคิว</button></section><div id="queue" class="scroll"></div><p>เลือกเพลงแล้วใช้ ↑ ↓ เพื่อเลื่อนคิว หรือกด Delete เพื่อลบ</p></article></main>
+<footer><small class="grow">Space เล่น / พัก　 N ถัดไป　 Insert แทรกผลค้นหา　 F11 เต็มจอ</small><button id="help">คู่มือและเสียง</button></footer>
+<button id="full">⛶ เต็มจอ</button>
+<dialog id="config"><h2>ตั้งค่าการค้นหา</h2><p>URL ของบริการค้นหา YouTube ที่ติดตั้งไว้ (เว้นว่างเพื่อใช้ /search บนเครื่อง)</p><input id="endpoint" placeholder="https://…workers.dev/search"><p>ไม่ต้องใส่ API key ในหน้าเว็บ</p><button id="apply">บันทึก</button></dialog>
+<script>
+const template=document.documentElement.outerHTML
+const $=id=>document.getElementById(id), tv=window.name==='mootyTV'||location.hash==='#tv'&&!!opener
+document.querySelector('.wave').innerHTML=Array.from({length:37},(_,i)=>'<i style="height:'+(9+Math.sin(i*1.3)**2*(78-3.6*Math.abs(i-18)))+'px"></i>').join('')
+let songs=[],current='',selected='',hits=[],pick=0,child=null,player=null,loaded='',mode='idle',db,service='',seek=0,ready=false
+const now=()=>songs.find(s=>s.id===current), index=()=>songs.indexOf(now()), uid=()=>crypto.randomUUID(), valid=v=>typeof v==='string'&&/^[\w-]{11}$/.test(v)
+function note(s){$('msg').textContent=s}
+function item(v){if(!valid(v.videoId))throw Error();return {videoId:v.videoId,title:String(v.title||v.videoId).slice(0,300),artist:String(v.artist||'YouTube').slice(0,150),id:uid()}}
+function persist(){
+ if(!ready)return
+ const value={songs,current}
+ try{if(db)db.transaction('queue','readwrite').objectStore('queue').put(value,1)
+ else localStorage.queue=JSON.stringify(value)}catch{note('บันทึกอัตโนมัติไม่ได้ กรุณาบันทึกไฟล์')}
+}
+async function restore(){
+ let value
+ try{service=localStorage.service||'';let req=indexedDB.open('mooty',1)
+ req.onupgradeneeded=()=>req.result.createObjectStore('queue')
+ const read=r=>new Promise((ok,no)=>{r.onsuccess=()=>ok(r.result);r.onerror=no})
+ db=await read(req);value=await read(db.transaction('queue').objectStore('queue').get(1))
+ }catch{try{value=JSON.parse(localStorage.queue||'null')}catch{}}
+ if(value){songs=value.songs;current=selected=value.current}
+ ready=true;render()
+}
+function button(label,title,fn){let b=document.createElement('button');b.textContent=label;b.title=title;b.onclick=e=>{e.stopPropagation();fn()};return b}
+function row(s,i,result){
+ let r=document.createElement('div'),d=document.createElement('div'),a=document.createElement('small'),img=new Image()
+ r.className='row'+((result?pick===i:selected===s.id)?' chosen':'')
+ img.src='https://i.ytimg.com/vi/'+s.videoId+'/default.jpg'
+ d.textContent=s.title;a.textContent=(!result&&s.id===current?'● เพลงปัจจุบัน · ':!result&&index()+1===i?'ถัดไป · ':'')+s.artist
+ d.append(a);r.append(String(i+1),img,d)
+ r.onclick=()=>{if(result){pick=i;showHits()}else{selected=s.id;render()}}
+ if(result)r.append(button('+','เพิ่มท้ายคิว',()=>add(s)),button('แทรก','เลือกตำแหน่ง',()=>add(s,true)))
+ else r.append(button('▶','เล่น',()=>start(s)),button('↑','ขึ้น',()=>move(s,-1)),button('↓','ลง',()=>move(s,1)),button('×','ลบ',()=>remove(s)))
+ return r
+}
+function info(){
+ $('info').textContent=now()?now().title+' · '+now().artist:'ยังไม่ได้เลือกเพลง'
+ let n=document.createElement('small');n.textContent='ถัดไป  •  '+(songs[index()+1]?.title||'—');$('info').append(n)
+}
+function remote(){return child&&!child.closed&&child.receive}
+function render(){
+ info();if(tv)return
+ $('count').textContent=songs.length
+ $('queue').replaceChildren(...songs.map((s,i)=>row(s,i,false)))
+ if(!songs.length)$('queue').innerHTML='<div class="empty"><strong>♫</strong><h3>คิวเพลงยังว่าง</h3><p>ค้นหาเพลงหรือวางลิงก์ YouTube เพื่อเพิ่มเพลงแรก</p></div>'
+ $('state').textContent=({idle:'พร้อมใช้งาน',playing:'กำลังเล่น',paused:'พักเพลง',loading:'กำลังโหลด',error:'เล่นไม่ได้'})[mode]
+ $('play').textContent=mode==='playing'?'Ⅱ':'▶'
+ if(remote())child.receive(songs,current,'info')
+ persist()
+}
+function add(v,insert=false){
+ let pos=insert?Number(prompt('แทรกที่ลำดับ 1–'+(songs.length+1),songs.findIndex(s=>s.id===selected)+1||1)):songs.length+1
+ if(!Number.isInteger(pos)||pos<1||pos>songs.length+1)return
+ let s=item(v);songs.splice(pos-1,0,s);selected=s.id;render();note('เพิ่มเพลงลำดับ '+pos+' แล้ว')
+ $('queue').children[pos-1].scrollIntoView({block:'nearest'})
+}
+function move(s,n){let i=songs.indexOf(s);if(!s||!songs[i+n])return;selected=s.id;songs.splice(i,1);songs.splice(i+n,0,s);render();$('queue').children[i+n].scrollIntoView({block:'nearest'})}
+function remove(s){if(!s)return;let i=songs.indexOf(s),active=current===s.id
+ if(active)command('stop')
+ songs.splice(i,1);selected=(songs[i]||songs[i-1])?.id||'';if(active)current=selected;render()}
+function start(s){if(!s)return note('เพิ่มเพลงเข้าคิวก่อน');current=selected=s.id;note('');command('play')}
+function next(){let s=songs[index()+1];if(s)start(s);else{command('stop');note('จบคิวแล้ว')}}
+function report(id,state,message){
+ if(tv)return opener.report(id,state,message)
+ if(id!==current)return
+ if(state==='ended')return next()
+ mode=state;if(message)note(message);render()
+}
+function receive(list,id,action,time=0){
+ if(tv){songs=list;current=id;info()}
+ if(action==='info')return
+ if(action==='stop'){loaded='';player?.destroy();player=null;$('mount').replaceChildren();return}
+ if(action==='pause'){player?.pauseVideo?.();return}
+ if(loaded===id&&player?.playVideo){player.playVideo();return}
+ loaded=id;seek=time
+ if(!window.YT?.Player){
+ if(!$('api')){let js=document.createElement('script');js.id='api';js.src='https://www.youtube.com/iframe_api';js.onerror=()=>{js.remove();report(id,'error','โหลด YouTube ไม่ได้ ตรวจสอบอินเทอร์เน็ต')};document.head.append(js)}
+ return}
+ build()
+}
+window.onYouTubeIframeAPIReady=()=>{if(loaded)build()}
+function build(){
+ const id=loaded
+ player?.destroy();let el=document.createElement('div');$('mount').replaceChildren(el)
+ player=new YT.Player(el,{videoId:now().videoId,playerVars:{playsinline:1,start:Math.floor(seek)},events:{
+ onReady:e=>{if(player===e.target)e.target.playVideo()},
+ onAutoplayBlocked:()=>report(id,'paused','คลิก ▶ บนวิดีโอเพื่ออนุญาตให้เล่น'),
+ onStateChange:e=>{if(player!==e.target||loaded!==id)return;let state=({0:'ended',1:'playing',2:'paused'})[e.data];if(state)report(id,state)},
+ onError:e=>{if(player!==e.target)return;loaded='';report(id,'error','YouTube '+e.data+' • '+(e.data===153?'เปิดผ่าน HTTPS หรือ localhost':'วิดีโอไม่พร้อมหรือห้ามฝัง กรุณาข้ามเพลง'))}
+ }})
+}
+function command(action,time=0){
+ mode=action==='stop'?'idle':action==='pause'?'paused':'loading'
+ if(remote())child.receive(songs,current,action,time);else receive(songs,current,action,time)
+ render()
+}
+function toggle(){if(!now())start(songs[0]);else if(mode==='error')start(now());else command(mode==='playing'?'pause':'play')}
+function connect(){
+ let t=player?.getCurrentTime?.()||0;receive(songs,current,'stop')
+ $('status').textContent='● เชื่อมต่อ TV';$('hint').textContent='แสดงวิดีโอที่จอนักร้อง'
+ if(mode==='playing'||mode==='loading')command('play',t);else render()
+}
+$('screen').onclick=()=>{
+ if(remote())return child.focus()
+ child=open(location.protocol==='file:'?'':location.href.split('#')[0]+'#tv','_blank','popup,width=1100,height=680')
+ if(child&&location.protocol==='file:'){child.name='mootyTV';child.document.open();child.document.write('<!doctype html>'+template);child.document.close()}
+ if(!child)note('กรุณาอนุญาตป๊อปอัป')
+}
+$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
+$('play').onclick=toggle;$('next').onclick=$('skip').onclick=next;$('stop').onclick=()=>command('stop')
+function videoId(q){
+ try{let u=new URL(q),h=u.hostname.replace(/^(www|m|music)\./,''),p=u.pathname.split('/')
+ let v=h==='youtu.be'?p[1]:h==='youtube.com'?(u.searchParams.get('v')||(['shorts','live','embed'].includes(p[1])&&p[2])):null
+ return valid(v)?v:null}catch{return null}
+}
+function showHits(){$('results').replaceChildren(...hits.map((s,i)=>row(s,i,true)))}
+$('search').onsubmit=async e=>{
+ e.preventDefault();let q=$('term').value.trim(),v=videoId(q);if(!q)return
+ hits=[];showHits()
+ if(v){
+ let s=item({videoId:v});add(s);$('term').value=''
+ let entry=songs.find(x=>x.id===selected)
+ try{let r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+v),{signal:AbortSignal.timeout(5000)});let data=await r.json();if(data.title){entry.title=data.title;entry.artist=data.author_name;render()}}catch{}
+ return}
+ note('กำลังค้นหา…')
+ try{
+ if(!service&&!['localhost','127.0.0.1'].includes(location.hostname))throw Error()
+ let url=new URL(service||'/search',location.href);url.searchParams.set('q',q)
+ let r=await fetch(url,{signal:AbortSignal.timeout(9000),credentials:'omit'})
+ if(!r.ok)throw Error()
+ hits=(await r.json()).items.map(x=>item({videoId:x.id.videoId,title:x.snippet.title,artist:x.snippet.channelTitle}));pick=0;showHits();note(hits.length?'เลือกเพลงแล้วกด Enter เพื่อเพิ่ม': 'ไม่พบเพลง')
+ }catch{
+ note('บริการค้นหาไม่พร้อม เปิด YouTube แล้วคัดลอกลิงก์มาวางในช่องค้นหา')
+ let a=document.createElement('a');a.href='https://www.youtube.com/results?search_query='+encodeURIComponent(q+' karaoke');a.target='_blank';a.rel='noopener';a.textContent='ค้นหาบน YouTube ↗';a.style.display='inline-block';$('results').append(a)}
+}
+$('settings').onclick=()=>{$('endpoint').value=service;$('config').showModal()}
+$('apply').onclick=()=>{let v=$('endpoint').value.trim();if(v&&!/^https:\/\//.test(v))return alert('ใช้ URL https เท่านั้น');service=v;$('config').close();try{localStorage.service=v}catch{}}
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(songs,null,2)],{type:'application/json'}));a.download='mooty.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+function replace(list){if(songs.length&&!confirm('แทนที่คิวปัจจุบันทั้งหมด?'))return;command('stop');songs=list;selected=current='';render()}
+$('clear').onclick=()=>replace([])
+$('load').onclick=()=>$('file').click()
+$('file').onchange=async e=>{try{let data=JSON.parse(await e.target.files[0].text());replace(data.map(item))}catch{note('ไฟล์คิวไม่ถูกต้อง')}e.target.value=''}
+$('help').onclick=()=>alert('Windows + P → Extend แล้วเปิดจอนักร้อง ลากไปที่ TV กดเต็มจอ\nSettings → System → Sound → Output เลือกลำโพงภายนอก แล้วกด Test ใน Device properties ตรวจเสียงก่อนร้อง\nถ้าเปิดไฟล์แล้วขึ้น 153 ให้ใช้ Start.cmd หรือเว็บไซต์ HTTPS')
+if(tv){$("mount").replaceChildren();document.body.className='tv';opener.connect()}
+else{
+ restore()
+ setInterval(()=>{if(child?.closed){child=null;mode='idle';$('status').textContent='● จอเดียว';$('hint').textContent='กดเล่นเพื่อเริ่มอีกครั้ง';render()}},500)
+ addEventListener('pagehide',()=>child?.close())
+ document.onkeydown=e=>{
+ if(e.target.matches('input,textarea')||$('config').open||e.ctrlKey||e.metaKey||e.altKey)return
+ let s=songs.find(x=>x.id===selected)
+ let fn=({' ':toggle,n:next,arrowup:()=>move(s,-1),arrowdown:()=>move(s,1),delete:()=>remove(s),insert:()=>hits[pick]&&add(hits[pick],true),enter:()=>hits[pick]&&add(hits[pick])})[e.key.toLowerCase()]
+ if(fn){e.preventDefault();fn()}
+ }
+}
+</script></html>
