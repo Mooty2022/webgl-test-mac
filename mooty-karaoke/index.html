@@ -12,7 +12,14 @@
 <form class="line hideTV" id="search"><input id="term" required placeholder="ชื่อเพลง ศิลปิน หรือลิงก์ YouTube"><button class="hot">ค้นหา / เพิ่ม</button></form>
 <div class="hideTV"><p id="msg" role="status"></p><div id="results" class="scroll"></div></div>
 </article>
-<article class="hideTV"><section><h2 class="grow">คิวเพลง <em id="count"></em></h2><button id="save">บันทึก</button><button id="load">เปิดไฟล์</button><input type="file" hidden id="file" accept=".json"><button id="clear">ล้างคิว</button></section><div id="queue" class="scroll"></div><p>เลือกเพลงแล้วใช้ ↑ ↓ เพื่อเลื่อนคิว หรือกด Delete เพื่อลบ</p></article></main>
+<article class="hideTV"><section><h2 class="grow">คิวเพลง <em id="count"></em></h2><button id="save">บันทึก</button><button id="load">เปิดไฟล์</button><input type="file" hidden id="file" accept=".json"><button id="clear">ล้างคิว</button></section><div id="queue" class="scroll"></div><p>เลือกเพลงแล้วใช้ ↑ ↓ เพื่อเลื่อนคิว หรือกด Delete เพื่อลบ</p>
+<details open style="border-top:1px solid #493959;padding-top:16px">
+<summary style="cursor:pointer;font-weight:bold">🌷 Wedding Playlist · 13 เพลง</summary>
+<p>เพลงไทย 12 เพลง และเพลงสากล 1 เพลง ตามลำดับในภาพ</p>
+<p>ใส่ลิงก์ YouTube ที่คุณเลือกให้แต่ละเพลง ลิงก์จะเก็บไว้ในเบราว์เซอร์นี้</p>
+<section><button class="hot" id="appendWedding">เพิ่มเพลงที่มีลิงก์เข้าคิว</button><em id="linked"></em></section>
+<small id="added" role="status"></small><div id="weddingList" class="scroll"></div>
+</details></article></main>
 <footer><small class="grow">Space เล่น / พัก　 N ถัดไป　 Insert แทรกผลค้นหา　 F11 เต็มจอ</small><button id="help">คู่มือและเสียง</button></footer>
 <button id="full">⛶ เต็มจอ</button>
 <dialog id="config"><h2>ตั้งค่าการค้นหา</h2><p>URL ของบริการค้นหา YouTube ที่ติดตั้งไว้ (เว้นว่างเพื่อใช้ /search บนเครื่อง)</p><input id="endpoint" placeholder="https://…workers.dev/search"><p>ไม่ต้องใส่ API key ในหน้าเว็บ</p><button id="apply">บันทึก</button></dialog>
@@ -38,7 +45,7 @@ async function restore(){
  db=await read(req);value=await read(db.transaction('queue').objectStore('queue').get(1))
  }catch{try{value=JSON.parse(localStorage.queue||'null')}catch{}}
  if(value){songs=value.songs;current=selected=value.current}
- ready=true;render()
+ ready=true;render();drawWedding()
 }
 function button(label,title,fn){let b=document.createElement('button');b.textContent=label;b.title=title;b.onclick=e=>{e.stopPropagation();fn()};return b}
 function row(s,i,result){
@@ -127,6 +134,60 @@ $('screen').onclick=()=>{
 }
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('play').onclick=toggle;$('next').onclick=$('skip').onclick=next;$('stop').onclick=()=>command('stop')
+const wedding=[
+ ['รักไม่ต้องการเวลา','Klear'],
+ ['หนึ่งในไม่กี่คน','โบ สุนิตา'],
+ ['คนที่แสนดี','โทนี่ ผี feat. Q'],
+ ['ยิ่งรู้จัก ยิ่งรักเธอ','ดา เอ็นโดรฟิน'],
+ ['เธอคือของขวัญ','สิงโต นำโชค'],
+ ['รักแรกพบ','Tattoo Colour'],
+ ['คำถามซึ่งไร้คนตอบ','Getsunova'],
+ ['ภาพจำ','ป๊อบ ปองกูล'],
+ ['รักเธอทั้งหมดของหัวใจ','Pause'],
+ ['ไม่ต้องรู้ว่าเราคบกันแบบไหน','ดา เอ็นโดรฟิน'],
+ ['แสนล้านนาที','เบล สุพล'],
+ ['อยากหยุดเวลา','ศรัณย่า'],
+ ['A Thousand Years','Christina Perri']
+]
+let links={}
+try{links=JSON.parse(localStorage.mootyWedding||'{}')||{}}catch{}
+function drawWedding(){
+ const list=$('weddingList')
+ list.replaceChildren()
+ let total=0
+ wedding.forEach(([title,artist],i)=>{
+  const id=links[title],linked=valid(id)
+  if(linked)total++
+  const r=document.createElement('div'),d=document.createElement('div'),a=document.createElement('small')
+  r.className='row'
+  d.textContent=(i+1)+'. '+title
+  a.textContent=artist+(linked?' · ✓ มีลิงก์แล้ว':'')
+  d.append(a)
+  r.append(d,button(linked?'แก้ลิงก์':'ใส่ลิงก์',title,()=>{
+   const url=prompt('วางลิงก์ YouTube สำหรับ '+title+' หรือเว้นว่างเพื่อลบลิงก์',linked?'https://youtu.be/'+id:'')
+   if(url===null)return
+   const v=videoId(url.trim())
+   if(url.trim()&&!v)return alert('กรุณาวางลิงก์วิดีโอ YouTube ที่ถูกต้อง')
+   if(v)links[title]=v
+   else delete links[title]
+   try{localStorage.mootyWedding=JSON.stringify(links)}catch{alert('เก็บลิงก์ได้เฉพาะครั้งนี้')}
+   drawWedding()
+  }))
+  if(linked)r.append(button('+ คิว','เพิ่มท้ายคิว',()=>add({title,artist,videoId:id})))
+  list.append(r)
+ })
+ $('linked').textContent=total+' / 13 มีลิงก์'
+ $('appendWedding').disabled=!total||!ready
+}
+$('appendWedding').onclick=()=>{
+ const extra=[]
+ for(const [title,artist] of wedding){
+  const videoId=links[title]
+  if(valid(videoId)&&![...songs,...extra].some(s=>s.videoId===videoId))extra.push(item({title,artist,videoId}))
+ }
+ songs.push(...extra);render()
+ $('added').textContent=extra.length?'เพิ่มท้ายคิวแล้ว '+extra.length+' เพลง':'เพลงที่มีลิงก์อยู่ในคิวแล้ว'
+}
 function videoId(q){
  try{let u=new URL(q),h=u.hostname.replace(/^(www|m|music)\./,''),p=u.pathname.split('/')
  let v=h==='youtu.be'?p[1]:h==='youtube.com'?(u.searchParams.get('v')||(['shorts','live','embed'].includes(p[1])&&p[2])):null
